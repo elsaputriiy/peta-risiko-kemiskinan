@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+{% from "_komponen.html" import ubin, judul_bagian, skala_risiko %}
+{% block judul %}Peta Risiko Kemiskinan{% endblock %}
+{% block isi %}
+
+{# ---------- Pembuka ---------- #}
+<section class="grid items-center gap-10 pt-4 pb-14 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]">
+  <div>
+    <span class="inline-flex items-center gap-2 rounded-full border border-garis bg-permukaan px-3 py-1 text-sm text-pudar">
+      {{ ikon('buku', 'size-4 text-hijau-teks') }}Tugas Besar Ilmu Data Lanjut, Universitas Telkom
+    </span>
+    <h1 class="mt-5 text-[2.9rem] leading-[1.08] font-bold tracking-tight max-sm:text-[2.1rem]">
+      Temukan daerah yang paling membutuhkan program penanggulangan kemiskinan
+    </h1>
+    <p class="mt-5 max-w-[58ch] text-lg text-pudar">
+      Peta Risiko Kemiskinan memperkirakan apakah sebuah kabupaten atau kota berisiko kemiskinan tinggi,
+      hanya dari indikator pembangunannya. Tiga model machine learning dari tiga anggota tim menilai setiap daerah,
+      lalu hasilnya bisa dibandingkan.
+    </p>
+    <div class="mt-8 flex flex-wrap items-center gap-3">
+      <a href="{{ url_for('prediksi_daerah') }}" class="tombol px-6 no-underline">{{ ikon('prediksi', 'size-5') }}Mulai prediksi daerah</a>
+      <a href="#cara-kerja" class="tombol-garis px-5 py-3 no-underline">Lihat cara kerjanya{{ ikon('bawah', 'size-4') }}</a>
+    </div>
+  </div>
+
+  <div class="kartu p-6 sm:p-7">
+    <div class="flex items-center justify-between gap-3">
+      <p class="flex items-center gap-2 text-sm text-pudar">{{ ikon('prediksi', 'size-4') }}Contoh hasil</p>
+      <span class="lencana lencana-seri">Ilustrasi, bukan data asli</span>
+    </div>
+    <p class="mt-3 text-[1.6rem] leading-tight font-bold tracking-tight text-tinggi">Risiko kemiskinan tinggi</p>
+    <p class="mt-1.5 text-[0.95rem] text-pudar">Setiap model diletakkan pada skala sesuai peluang risiko tingginya.
+      Garis putus-putus adalah batas keputusan.</p>
+    {{ skala_risiko(contoh, batas) }}
+  </div>
+</section>
+
+{# ---------- Angka singkat ---------- #}
+<section class="kartu mb-16 grid divide-y divide-garis sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
+  {% for angka_besar, teks, nama_ikon in [
+      ('514', 'kabupaten dan kota dalam data latih', 'gedung'),
+      ('9', 'indikator pembangunan dari BPS', 'daftar_cek'),
+      (MODELS|length|string, 'model dari anggota tim', 'lapisan'),
+      ('12%', 'daerah berlabel risiko tinggi', 'peringatan'),
+  ] %}
+    <div class="flex items-center gap-4 p-6">
+      {{ ubin(nama_ikon, 'sedang', 'lembut') }}
+      <div><p class="text-[1.9rem] leading-none font-bold tabular-nums">{{ angka_besar }}</p><p class="mt-1 text-sm text-pudar">{{ teks }}</p></div>
+    </div>
+  {% endfor %}
+</section>
+
+{# ---------- Kegunaan ---------- #}
+<section class="mb-16">
+  <h2 class="text-2xl font-bold">Apa yang bisa dilakukan di web ini</h2>
+  <p class="mt-1.5 mb-6 max-w-[64ch] text-pudar">Dibuat untuk perencana di pemerintah daerah yang perlu memilih wilayah prioritas
+    dan menguji rencana perbaikan sebelum program dijalankan.</p>
+  <div class="grid gap-5 md:grid-cols-2 lg:grid-cols-4">
+    {% for endpoint, nama_ikon, judul, teks in [
+        ('prediksi_daerah', 'prediksi', 'Prediksi daerah', 'Pilih kabupaten atau kota, indikatornya terisi otomatis, lalu lihat tingkat risikonya.'),
+        ('input_manual', 'penggeser', 'Simulasi perbaikan', 'Ubah angka indikator, misalnya akses air minum, untuk melihat apakah risikonya turun.'),
+        ('prioritas', 'prioritas', 'Urutan prioritas', 'Lihat semua daerah dalam satu provinsi, diurutkan dari risiko tertinggi.'),
+        ('daftar_riwayat', 'riwayat', 'Riwayat dan detail', 'Setiap perhitungan tersimpan dan bisa dibuka lagi lengkap dengan angkanya.'),
+    ] %}
+      <a href="{{ url_for(endpoint) }}" class="kartu group flex flex-col p-5 text-tinta no-underline transition-colors hover:border-garis-tegas">
+        {{ ubin(nama_ikon, 'sedang', 'lembut') }}
+        <h3 class="mt-4 font-semibold">{{ judul }}</h3>
+        <p class="mt-1 flex-1 text-sm text-pudar">{{ teks }}</p>
+        <span class="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-hijau-teks">
+          Buka{{ ikon('panah_kanan', 'size-4 transition-transform group-hover:translate-x-1') }}</span>
+      </a>
+    {% endfor %}
+  </div>
+</section>
+
+{# ---------- Cara kerja ---------- #}
+<section id="cara-kerja" class="mb-16 scroll-mt-24">
+  <h2 class="text-2xl font-bold">Cara kerjanya</h2>
+  <p class="mt-1.5 mb-6 max-w-[64ch] text-pudar">Dari angka indikator sampai kesimpulan, dalam empat langkah.</p>
+  <ol class="grid gap-5 md:grid-cols-2 lg:grid-cols-4">
+    {% for judul, teks in [
+        ('Isi indikator', 'Angka diambil dari data referensi BPS, atau diisi sendiri dari publikasi BPS.'),
+        ('Model menghitung', 'Setiap model hanya memakai indikator hasil seleksi fiturnya masing-masing.'),
+        ('Peluang risiko', 'Model memberi peluang 0 sampai 100%. Di atas 50% dianggap risiko kemiskinan tinggi.'),
+        ('Bandingkan', 'Kalau semua model dipakai, kesimpulannya diambil dari suara terbanyak.'),
+    ] %}
+      <li class="kartu p-5">
+        <span class="grid size-10 place-items-center rounded-full bg-racing text-lg font-bold text-asam">{{ loop.index }}</span>
+        <h3 class="mt-4 font-semibold">{{ judul }}</h3>
+        <p class="mt-1 text-sm text-pudar">{{ teks }}</p>
+      </li>
+    {% endfor %}
+  </ol>
+</section>
+
+{# ---------- Arti label ---------- #}
+<section class="mb-16 grid gap-5 lg:grid-cols-2">
+  <div class="kartu p-6 sm:p-7">
+    {{ judul_bagian('target', 'Arti risiko kemiskinan tinggi') }}
+    <p>Label di dataset hanya disebut sebagai kategori kemiskinan rendah atau tinggi. Dari analisis data, label tinggi
+      berkaitan erat dengan persentase penduduk miskin (P0) di atas sekitar 20%, lebih dari dua kali angka nasional 2025
+      menurut BPS, yaitu 8,47%. Sebanyak 507 dari 514 daerah (98,6%) mengikuti pola ini.</p>
+  </div>
+  <div class="kartu p-6 sm:p-7">
+    {{ judul_bagian('kunci', 'Kenapa P0 tidak dipakai sebagai input') }}
+    <p>P0 adalah dasar pembentukan label, jadi memakainya sama dengan memberi model kunci jawaban. Karena itu P0,
+      nama provinsi, dan nama kabupaten atau kota dikeluarkan. Model benar-benar belajar dari kondisi daerah, sehingga
+      bisa dipakai untuk menguji dampak perbaikan indikator.</p>
+  </div>
+</section>
+
+{# ---------- Model ---------- #}
+<section class="mb-16">
+  <h2 class="text-2xl font-bold">Model yang dipakai</h2>
+  <p class="mt-1.5 mb-6 max-w-[64ch] text-pudar">Setiap anggota tim membangun satu model, memilih indikatornya dengan metode
+    seleksi fitur, lalu mengoptimasi hyperparameter dengan GridSearchCV. Model terbaik dipilih dari F1 cross-validation.</p>
+  {% if model_info %}
+    <div class="grid gap-5 lg:grid-cols-{{ [model_info|length, 3]|min }}">
+      {% for m in model_info %}
+        <article class="kartu flex flex-col p-6">
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex items-center gap-3">
+              {{ ubin(m.ikon, 'sedang', 'merek' if m.kunci == MODEL_TERBAIK else 'netral') }}
+              <div><h3 class="font-semibold">{{ m.algoritma }}</h3><p class="text-xs text-pudar">Seleksi fitur {{ m.metode_seleksi }}</p></div>
+            </div>
+            {% if m.kunci == MODEL_TERBAIK %}<span class="lencana lencana-terbaik">Terbaik</span>{% endif %}
+          </div>
+          <p class="mt-4 text-sm">{{ m.cara_kerja }}</p>
+          {% if m.kelebihan %}<p class="mt-2 text-sm text-pudar">{{ m.kelebihan }}</p>{% endif %}
+          {% if m.seleksi %}
+            <div class="mt-4 rounded-xl bg-permukaan-2 p-3.5 text-sm">
+              <p class="flex items-center gap-2 font-medium">{{ ikon('filter_fitur', 'size-4 text-hijau-teks') }}Seleksi fitur {{ m.metode_seleksi }}</p>
+              <p class="mt-1 text-pudar">{{ m.seleksi }}</p>
+            </div>
+          {% endif %}
+          <div class="mt-auto pt-5">
+            <div class="flex items-end justify-between border-t border-garis pt-4">
+              <div><p class="text-xs text-pudar">F1 cross-validation</p><p class="text-xl font-bold tabular-nums">{{ m.f1_cv|metrik }}</p></div>
+              <p class="text-right text-sm text-pudar">{{ m.fitur|length }} indikator</p>
+            </div>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="pesan pesan-waspada">{{ ikon('peringatan', 'size-5 mt-0.5 text-waspada') }}<p>Model belum dimuat.</p></div>
+  {% endif %}
+</section>
+
+{# ---------- Indikator ---------- #}
+<section class="mb-16">
+  <h2 class="text-2xl font-bold">Indikator yang dipakai dan kegunaannya</h2>
+  <p class="mt-1.5 mb-6 max-w-[64ch] text-pudar">Sembilan indikator dari BPS, dikelompokkan per tema. Setiap model hanya memakai
+    sebagian, sesuai hasil seleksi fiturnya.</p>
+  <div class="space-y-5">
+    {% for nama_kelompok, daftar in indikator %}
+      <div class="kartu p-6 sm:p-7">
+        <h3 class="mb-5 text-lg font-semibold">{{ nama_kelompok }}</h3>
+        <div class="grid gap-x-8 gap-y-6 md:grid-cols-2">
+          {% for f in daftar %}
+            <div class="flex gap-4">
+              {{ ubin(f.ikon, 'sedang', 'lembut') }}
+              <div>
+                <p class="font-semibold">{{ f.label }}</p>
+                <p class="mt-0.5 text-sm">{{ f.arti }}</p>
+                <p class="mt-1.5 text-sm text-pudar"><span class="font-medium text-tinta">Kenapa dipakai:</span> {{ f.alasan }}</p>
+                <p class="mt-2 flex flex-wrap gap-1.5">
+                  <span class="lencana border-garis bg-permukaan-2 font-medium text-pudar">{{ f.satuan|capitalize }}</span>
+                  {% if f.dipakai_oleh %}<span class="lencana lencana-rendah font-medium">Dipakai {{ f.dipakai_oleh|join(', ') }}</span>
+                  {% else %}<span class="lencana border-garis bg-permukaan-2 font-medium text-pudar">Tidak terpilih oleh model mana pun</span>{% endif %}
+                </p>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+
+{# ---------- Ajakan mulai ---------- #}
+<section class="flex flex-wrap items-center justify-between gap-6 rounded-2xl bg-racing p-8 text-white sm:p-10">
+  <div class="max-w-[52ch]">
+    <h2 class="text-2xl font-bold text-white">Siap mencoba?</h2>
+    <p class="mt-1.5 text-white/75">Mulai dari satu kabupaten atau kota, lalu coba ubah indikatornya untuk melihat dampaknya.</p>
+  </div>
+  <div class="flex flex-wrap gap-3">
+    <a href="{{ url_for('prediksi_daerah') }}" class="inline-flex items-center gap-2 rounded-xl bg-asam px-6 py-3 font-semibold text-[#1a191b] no-underline transition-transform hover:scale-[1.02]">
+      {{ ikon('prediksi', 'size-5') }}Mulai prediksi daerah</a>
+    <a href="{{ url_for('input_manual') }}" class="inline-flex items-center gap-2 rounded-xl border border-white/30 px-5 py-3 font-medium text-white no-underline hover:bg-white/10">
+      {{ ikon('manual', 'size-5') }}Isi angka sendiri</a>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block judul %}Peta Risiko Kemiskinan{% endblock %}</title>
+  <script>
+    // Pasang tema sebelum halaman tampil supaya tidak berkedip
+    (function () {
+      var tema = null;
+      try { tema = localStorage.getItem('tema'); } catch (e) {}
+      if (!tema) tema = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'gelap' : 'terang';
+      if (tema === 'gelap') document.documentElement.classList.add('dark');
+    })();
+  </script>
+  <link rel="preload" href="{{ url_for('static', filename='fonts/dmsans-var.woff') }}" as="font" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/output.css') }}">
+</head>
+<body class="min-h-screen">
+
+  {# ---------- Menu samping: panel gelap mengambang, nama menu muncul saat di-hover ---------- #}
+  {% set menu_utama = [
+      ('beranda', 'beranda', 'Beranda'),
+      ('prediksi_daerah', 'prediksi', 'Prediksi daerah'),
+      ('input_manual', 'manual', 'Input manual'),
+      ('daftar_riwayat', 'riwayat', 'Riwayat prediksi'),
+      ('prioritas', 'prioritas', 'Prioritas provinsi'),
+      ('perbandingan', 'perbandingan', 'Perbandingan model'),
+  ] %}
+  {% set aktif = 'daftar_riwayat' if request.endpoint == 'detail_riwayat' else request.endpoint %}
+  {% macro item_menu(endpoint, nama_ikon, teks, kelas_li='') -%}
+    <li class="{{ kelas_li }}">
+      <a href="{{ url_for(endpoint) }}" aria-label="{{ teks }}"
+         class="rel-item group relative grid size-12 place-items-center rounded-2xl no-underline transition-colors duration-200
+                {{ 'bg-white/[0.14] text-white ring-1 ring-white/10 shadow-[inset_0_1px_0_rgb(255_255_255/0.08)]' if aktif == endpoint
+                   else 'text-white/60 hover:bg-white/[0.07] hover:text-white' }}"
+         {% if aktif == endpoint %}aria-current="page"{% endif %}>
+        {{ ikon(nama_ikon, 'size-6', 1.6) }}
+        <span class="rel-label pointer-events-none absolute top-1/2 left-full ml-5 -translate-y-1/2 whitespace-nowrap rounded-xl
+                     bg-[#1a191b] px-3.5 py-2 text-sm font-medium text-white shadow-lembut ring-1 ring-white/10">{{ teks }}</span>
+      </a>
+    </li>
+  {%- endmacro %}
+
+  <nav class="rel fixed z-40 flex bg-[#1a191b] shadow-lembut ring-1 ring-black/5 dark:bg-[#1f1e21] dark:ring-white/10
+              max-lg:inset-x-3 max-lg:bottom-3 max-lg:h-16 max-lg:items-center max-lg:justify-center max-lg:rounded-[22px]
+              lg:top-4 lg:bottom-4 lg:left-4 lg:w-[76px] lg:flex-col lg:items-center lg:rounded-[28px] lg:py-5"
+       aria-label="Menu utama">
+    <a href="{{ url_for('beranda') }}" aria-label="Peta Risiko Kemiskinan, ke beranda"
+       class="group mb-auto hidden size-12 place-items-center rounded-2xl no-underline lg:grid">
+      <svg class="size-9 transition-transform duration-300 group-hover:rotate-90" viewBox="0 0 36 36" aria-hidden="true">
+        <rect x="0" y="0" width="16" height="16" rx="2" fill="#ffffff"/>
+        <rect x="20" y="0" width="16" height="16" rx="8" fill="#8ffe09"/>
+        <rect x="0" y="20" width="16" height="16" rx="8" fill="#8ffe09"/>
+        <rect x="20" y="20" width="16" height="16" rx="2" fill="#ffffff"/>
+      </svg>
+    </a>
+    <ul class="flex gap-1 max-lg:w-full max-lg:justify-around max-lg:px-2 lg:flex-col lg:gap-3">
+      {% for endpoint, nama_ikon, teks in menu_utama %}{{ item_menu(endpoint, nama_ikon, teks) }}{% endfor %}
+      {{ item_menu('tentang', 'tentang', 'Tentang', 'lg:hidden') }}
+    </ul>
+    <ul class="mt-auto hidden flex-col gap-3 lg:flex">
+      <li class="mx-auto mb-1 h-px w-8 bg-white/10"></li>
+      {{ item_menu('tentang', 'tentang', 'Tentang') }}
+    </ul>
+  </nav>
+
+  {# ---------- Kepala atas: nama aplikasi dan tombol tema ---------- #}
+  <header class="navbar sticky top-0 z-30 bg-latar/85 px-5 backdrop-blur lg:pr-10 lg:pl-38">
+    <div class="mx-auto flex h-20 max-w-6xl items-center gap-3">
+      <a href="{{ url_for('beranda') }}" class="flex items-center gap-3 no-underline">
+        <svg class="size-8 lg:hidden" viewBox="0 0 36 36" aria-hidden="true">
+          <rect x="0" y="0" width="16" height="16" rx="2" fill="#1a191b" class="dark:fill-white"/>
+          <rect x="20" y="0" width="16" height="16" rx="8" fill="#05513d"/>
+          <rect x="0" y="20" width="16" height="16" rx="8" fill="#05513d"/>
+          <rect x="20" y="20" width="16" height="16" rx="2" fill="#1a191b" class="dark:fill-white"/>
+        </svg>
+        <span class="leading-tight">
+          <span class="block font-merek text-[1.35rem] font-bold text-tinta italic max-sm:text-[1.15rem]">Peta Risiko Kemiskinan</span>
+          <span class="block text-xs text-pudar max-sm:hidden">Klasifikasi tingkat kemiskinan kabupaten dan kota</span>
+        </span>
+      </a>
+      <div class="ml-auto flex items-center gap-2">
+        <span class="hidden items-center gap-2 rounded-full border border-garis bg-permukaan px-3 py-1.5 text-sm text-pudar md:inline-flex">
+          <span class="size-2 rounded-full bg-asam ring-2 ring-racing/30"></span>{{ MODELS|length }} model aktif
+        </span>
+        <button type="button" id="ganti-tema"
+                class="relative grid size-11 place-items-center rounded-xl border border-garis bg-permukaan text-tinta hover:bg-permukaan-2"
+                aria-label="Ganti mode gelap atau terang">
+          <span class="tema-ikon ikon-matahari absolute">{{ ikon('matahari', 'size-5') }}</span>
+          <span class="tema-ikon ikon-bulan absolute">{{ ikon('bulan', 'size-5') }}</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="px-5 pt-4 pb-28 lg:pl-38 lg:pr-10 lg:pb-14">
+    <div class="mx-auto max-w-6xl">
+      {% if not MODELS %}
+        <div class="pesan pesan-waspada">{{ ikon('peringatan', 'size-5 mt-0.5 text-waspada') }}
+          <p><strong>Belum ada model yang dimuat.</strong> Taruh file <code>rf.pkl</code>, <code>svm.pkl</code>, atau
+            <code>dt.pkl</code> di folder <code>models/</code>, lalu jalankan ulang web.</p>
+        </div>
+      {% endif %}
+      {% block isi %}{% endblock %}
+
+      <footer class="jangan-cetak mt-16 border-t border-garis pt-5 text-sm text-pudar">
+        Tugas Besar Ilmu Data Lanjut, Universitas Telkom. Data indikator dari BPS melalui dataset Kaggle
+        Klasifikasi Tingkat Kemiskinan di Indonesia.
+      </footer>
+    </div>
+  </main>
+
+  <script>
+    // Ganti mode gelap atau terang, lalu ingat pilihannya
+    document.getElementById('ganti-tema').addEventListener('click', () => {
+      const gelap = document.documentElement.classList.toggle('dark');
+      try { localStorage.setItem('tema', gelap ? 'gelap' : 'terang'); } catch (e) {}
+    });
+
+
+    // Geser titik skala risiko ke posisinya setelah halaman tampil
+    requestAnimationFrame(() => {
+      document.querySelectorAll('.titik').forEach(t => { t.style.left = t.dataset.posisi + '%'; });
+    });
+
+    // Pilihan model: tab model, saklar "Bandingkan semua model", dan peredupan kolom yang tidak dipakai
+    const saklar = document.getElementById('saklar-bandingkan');
+    const tabModel = document.getElementById('tab-model');
+    const dataFitur = document.getElementById('fitur-model');
+    if (tabModel && dataFitur) {
+      const peta = JSON.parse(dataFitur.textContent);
+      const catatanModel = document.getElementById('catatan-model');
+      const catatanBandingkan = document.getElementById('catatan-bandingkan');
+      const kolom = document.querySelectorAll('.kolom-indikator');
+
+      function aturKolom() {
+        const semua = saklar && saklar.checked;
+        const terpilih = tabModel.querySelector('input:checked');
+        tabModel.classList.toggle('opacity-45', !!semua);
+        if (catatanBandingkan) catatanBandingkan.hidden = !semua;
+
+        const model = (!semua && terpilih) ? peta[terpilih.value] : null;
+        let dipakai = 0;
+        kolom.forEach(k => {
+          const aktif = !model || model.fitur.includes(k.dataset.fitur);
+          if (aktif) dipakai++;
+          k.classList.toggle('opacity-40', !aktif);
+          const teks = k.querySelector('.teks-dipakai');
+          if (!teks.dataset.asli) teks.dataset.asli = teks.textContent;
+          teks.textContent = aktif ? teks.dataset.asli : 'Tidak dipakai ' + model.nama + ', boleh dikosongkan';
+        });
+        // Judul kelompok ikut redup kalau semua kolomnya tidak dipakai
+        document.querySelectorAll('section:has(.kolom-indikator)').forEach(sec => {
+          const adaAktif = [...sec.querySelectorAll('.kolom-indikator')].some(k => !k.classList.contains('opacity-40'));
+          sec.querySelector('h2')?.closest('div.mb-4')?.classList.toggle('opacity-40', !adaAktif);
+        });
+        catatanModel.hidden = !model;
+        if (model) catatanModel.querySelector('span').textContent =
+          model.nama + ' hanya memakai ' + dipakai + ' dari ' + kolom.length + ' indikator. Kolom lain diredupkan dan boleh dikosongkan.';
+      }
+
+      if (saklar) saklar.addEventListener('change', aturKolom);
+      // 'click' juga dipantau, supaya tab yang sudah terpilih tetap mematikan saklar saat diklik
+      tabModel.querySelectorAll('input').forEach(r => ['change', 'click'].forEach(ev => r.addEventListener(ev, () => {
+        if (saklar) saklar.checked = false;
+        aturKolom();
+      })));
+      aturKolom();
+    }
+  </script>
+  {% block skrip %}{% endblock %}
+</body>
+</html>

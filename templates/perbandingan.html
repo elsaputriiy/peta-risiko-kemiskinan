@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% from "_komponen.html" import kepala_halaman, judul_bagian, ubin %}
+{% block judul %}Perbandingan model | Peta Risiko Kemiskinan{% endblock %}
+{% block isi %}
+{{ kepala_halaman('perbandingan', 'Model mana yang paling bisa diandalkan?',
+    'Model terbaik dipilih dari F1 cross-validation untuk kelas risiko tinggi, bukan dari akurasi. Hanya sekitar 12% daerah yang berisiko tinggi, sehingga akurasi bisa terlihat bagus walaupun model jarang menemukan daerah miskin.',
+    jejak=[('Beranda', url_for('beranda')), ('Perbandingan model', None)]) }}
+
+{% if baris %}
+<div class="kartu overflow-hidden">
+  <div class="overflow-x-auto">
+    <table class="tabel">
+      <thead>
+        <tr>
+          <th>Model</th><th>Seleksi fitur</th><th class="text-right">Fitur</th>
+          <th class="min-w-44">F1 CV</th><th class="text-right">F1 uji</th><th class="text-right">Recall uji</th>
+          <th class="text-right">Precision uji</th><th class="text-right">ROC-AUC uji</th><th class="text-right">Akurasi uji</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for b in baris %}
+          {% set terbaik = b.kunci == MODEL_TERBAIK %}
+          {% set f1 = b.metrik.get('f1_cv') %}
+          <tr class="{{ 'bg-hijau-muda hover:bg-hijau-muda' if terbaik }}">
+            <td class="whitespace-nowrap"><strong>{{ b.algoritma }}</strong>{% if terbaik %} <span class="lencana lencana-terbaik ml-1.5">Terbaik</span>{% endif %}</td>
+            <td>{{ b.metode_seleksi }}</td>
+            <td class="text-right">{{ b.jumlah_fitur }}</td>
+            <td>
+              <div class="flex items-center gap-3">
+                <span class="w-12 font-semibold">{{ f1|metrik }}</span>
+                {% if f1 is not none %}<div class="h-1.5 flex-1 overflow-hidden rounded-full bg-permukaan-2"><div class="h-full rounded-full bg-hijau" style="width: {{ (f1 * 100)|round(1) }}%"></div></div>{% endif %}
+              </div>
+            </td>
+            <td class="text-right">{{ b.metrik.get('f1_test')|metrik }}</td>
+            <td class="text-right">{{ b.metrik.get('recall_test')|metrik }}</td>
+            <td class="text-right">{{ b.metrik.get('precision_test')|metrik }}</td>
+            <td class="text-right">{{ b.metrik.get('roc_auc_test')|metrik }}</td>
+            <td class="text-right">{{ b.metrik.get('akurasi_test')|metrik }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="mt-10">{{ judul_bagian('lapisan', 'Isi setiap model', 'Indikator dan hyperparameter hasil optimasi') }}</div>
+<div class="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+  {% for b in baris %}
+    <section class="kartu p-5">
+      <div class="mb-3 flex items-center gap-3">
+        {{ ubin(konten_model(b.algoritma).ikon, 'sedang', 'merek' if b.kunci == MODEL_TERBAIK else 'netral') }}
+        <div><h3 class="font-semibold">{{ b.algoritma }}</h3><p class="text-xs text-pudar">Seleksi fitur {{ b.metode_seleksi }}</p></div>
+      </div>
+      <p class="mb-1 text-sm font-medium">Indikator ({{ b.jumlah_fitur }})</p>
+      <ul class="mb-3 space-y-1 text-sm text-pudar">{% for f in b.fitur %}<li class="flex gap-2"><span class="mt-2 size-1.5 shrink-0 rounded-full bg-hijau"></span>{{ f }}</li>{% endfor %}</ul>
+      {% if b.params %}
+        <p class="mb-1 text-sm font-medium">Hyperparameter terbaik</p>
+        <dl class="grid grid-cols-[max-content_1fr] gap-x-3 gap-y-0.5 text-sm">
+          {% for k, v in b.params.items() %}<dt class="text-pudar"><code>{{ k }}</code></dt><dd>{{ v }}</dd>{% endfor %}
+        </dl>
+      {% endif %}
+    </section>
+  {% endfor %}
+</div>
+
+<div class="mt-10">{{ judul_bagian('buku', 'Cara membaca angkanya') }}</div>
+<dl class="kartu grid max-w-[80ch] grid-cols-[max-content_1fr] gap-x-6 gap-y-3 p-6">
+  <dt class="font-semibold">F1</dt><dd class="text-pudar">Gabungan precision dan recall. Nilainya hanya tinggi kalau keduanya sama-sama baik.</dd>
+  <dt class="font-semibold">Recall</dt><dd class="text-pudar">Dari semua daerah yang benar-benar berisiko tinggi, berapa bagian yang berhasil ditemukan model.</dd>
+  <dt class="font-semibold">Precision</dt><dd class="text-pudar">Dari semua daerah yang ditebak berisiko tinggi, berapa bagian yang memang benar.</dd>
+  <dt class="font-semibold">ROC-AUC</dt><dd class="text-pudar">Kemampuan model mengurutkan daerah dari yang paling berisiko. Nilai 0,5 sama dengan menebak acak, 1 berarti sempurna.</dd>
+  <dt class="font-semibold">Akurasi</dt><dd class="text-pudar">Ditampilkan sebagai informasi saja. Model yang menebak semua daerah tidak berisiko pun sudah mendapat akurasi sekitar 88%.</dd>
+</dl>
+{% endif %}
+{% endblock %}

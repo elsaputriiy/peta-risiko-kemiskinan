@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% from "_komponen.html" import pilih_model, bidang_indikator, panel_hasil, kepala_halaman, judul_bagian, ubin %}
+{% block judul %}Prediksi daerah | Peta Risiko Kemiskinan{% endblock %}
+{% block isi %}
+{% set ikon_kelompok = {"Pendidikan dan kesehatan": "pendidikan", "Ekonomi": "uang", "Ketenagakerjaan": "kerja", "Infrastruktur dasar": "air"} %}
+
+
+{{ kepala_halaman('prediksi', 'Seberapa tinggi risiko kemiskinan di daerah ini?',
+    'Pilih kabupaten atau kota. Angka indikatornya terisi dari data referensi, dan bisa kamu ubah untuk melihat dampak perbaikan, misalnya jika akses air minum layak naik.',
+    jejak=[('Beranda', url_for('beranda')), ('Prediksi daerah', None)]) }}
+
+{% if error %}
+  <div class="pesan pesan-salah" role="alert">{{ ikon('peringatan', 'size-5 mt-0.5 text-tinggi') }}
+    <div><p class="font-semibold">Ada isian yang perlu diperbaiki.</p>
+      <ul class="mt-1 list-disc pl-5">{% for e in error %}<li>{{ e }}</li>{% endfor %}</ul></div>
+  </div>
+{% endif %}
+
+<div class="grid items-start gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+  <form method="post" class="kartu p-6 sm:p-7">
+    {% if referensi %}
+      <div class="mb-6 grid gap-4 sm:grid-cols-2">
+        <div class="bidang">
+          <label for="pilih-provinsi">Provinsi</label>
+          {{ ikon('peta', 'size-5') }}
+          <select id="pilih-provinsi" name="provinsi"><option value="">Pilih provinsi</option></select>
+          {{ ikon('bawah', 'size-4 pointer-events-none') }}
+        </div>
+        <div class="bidang">
+          <label for="pilih-kabkota">Kabupaten atau kota</label>
+          {{ ikon('gedung', 'size-5') }}
+          <select id="pilih-kabkota" name="kabkota" disabled><option value="">Pilih provinsi dulu</option></select>
+          {{ ikon('bawah', 'size-4 pointer-events-none') }}
+        </div>
+      </div>
+    {% else %}
+      <div class="pesan pesan-waspada">{{ ikon('peringatan', 'size-5 mt-0.5 text-waspada') }}
+        <p>Data referensi belum ada, jadi isi otomatis tidak tersedia. Taruh file <code>data/data_referensi.csv</code>,
+          atau pakai halaman <a href="{{ url_for('input_manual') }}">Input manual</a>.</p></div>
+    {% endif %}
+
+    {{ pilih_model(model_terpilih, bandingkan) }}
+
+    {% for nama_kelompok, daftar in kelompok %}
+      <section class="border-t border-garis pt-5 pb-1">
+        {{ judul_bagian(ikon_kelompok.get(nama_kelompok, 'lapisan'), nama_kelompok) }}
+        <div class="grid gap-x-4 gap-y-4.5 sm:grid-cols-2">
+          {% for f in daftar %}{{ bidang_indikator(f, form) }}{% endfor %}
+        </div>
+      </section>
+    {% endfor %}
+
+    <div class="mt-6 flex flex-wrap items-center gap-4 border-t border-garis pt-5">
+      <button type="submit" class="tombol" {% if not MODELS %}disabled{% endif %}>{{ ikon('aktivitas', 'size-5') }}Hitung risiko</button>
+      <button type="button" class="tombol-teks inline-flex items-center gap-1.5" id="kembalikan" hidden>{{ ikon('ulang', 'size-4') }}Kembalikan angka asli</button>
+    </div>
+  </form>
+
+  <section class="kartu p-6 sm:p-7 lg:sticky lg:top-24" id="hasil" aria-live="polite">
+    {{ panel_hasil(hasil, kesimpulan, batas,
+                   judul_daerah=(daerah.kabkota ~ ', ' ~ daerah.provinsi|nama_provinsi) if daerah else None,
+                   id_riwayat=id_riwayat,
+                   teks_kosong='Pilih daerah, lalu tekan Hitung risiko. Setiap model akan ditempatkan di skala ini sesuai peluang risiko tingginya.') }}
+  </section>
+</div>
+{% endblock %}
+
+{% block skrip %}
+<script>
+  if (window.innerWidth < 1024 && document.querySelector('#hasil .titik, #hasil ul')) {
+    document.getElementById('hasil').scrollIntoView({ block: 'start' });
+  }
+</script>
+{% if referensi %}
+<script>
+  const REFERENSI = {{ referensi|tojson }};
+  const pilihProv = document.getElementById('pilih-provinsi');
+  const pilihKab = document.getElementById('pilih-kabkota');
+  const tombolKembali = document.getElementById('kembalikan');
+  const isian = document.querySelectorAll('input[data-fitur]');
+  const provAwal = {{ form.get('provinsi', '')|tojson }};
+  const kabAwal = {{ form.get('kabkota', '')|tojson }};
+  const format = v => Number(v).toLocaleString('id-ID', { maximumFractionDigits: 2 });
+
+  // 'NUSA TENGGARA TIMUR' ditampilkan sebagai 'Nusa Tenggara Timur', DKI dan DI tetap kapital
+  const namaProvinsi = p => p.toLowerCase().split(' ')
+    .map(k => ['dki', 'di'].includes(k) ? k.toUpperCase() : k.charAt(0).toUpperCase() + k.slice(1)).join(' ');
+  Object.keys(REFERENSI).sort().forEach(p => pilihProv.add(new Option(namaProvinsi(p), p)));
+
+  function isiKab(prov, kabTerpilih) {
+    pilihKab.length = 0;
+    if (!REFERENSI[prov]) { pilihKab.add(new Option('Pilih provinsi dulu', '')); pilihKab.disabled = true; return; }
+    pilihKab.add(new Option('Pilih kabupaten atau kota', ''));
+    Object.keys(REFERENSI[prov]).sort().forEach(k => pilihKab.add(new Option(k, k)));
+    pilihKab.disabled = false;
+    if (kabTerpilih) pilihKab.value = kabTerpilih;
+  }
+
+  const dataAsli = () => (REFERENSI[pilihProv.value] || {})[pilihKab.value];
+
+  // Tandai kolom yang angkanya diubah dari data asli
+  function tandaiPerubahan() {
+    const asli = dataAsli();
+    let adaUbah = false;
+    isian.forEach(input => {
+      const kotak = input.closest('.bidang');
+      const catatan = kotak.parentElement.querySelector('.medan-ubah');
+      const v = asli ? asli[input.dataset.fitur] : null;
+      const berubah = asli && v !== null && v !== undefined && input.value !== '' && Number(input.value) !== v;
+      kotak.classList.toggle('diubah', !!berubah);
+      catatan.hidden = !berubah;
+      if (berubah) { catatan.textContent = '. Diubah dari ' + format(v); adaUbah = true; }
+    });
+    tombolKembali.hidden = !adaUbah;
+  }
+
+  function isiAngka() {
+    const asli = dataAsli();
+    if (!asli) return;
+    isian.forEach(input => {
+      const v = asli[input.dataset.fitur];
+      input.value = (v === null || v === undefined) ? '' : v;
+    });
+    tandaiPerubahan();
+  }
+
+  pilihProv.addEventListener('change', () => { isiKab(pilihProv.value, ''); tandaiPerubahan(); });
+  pilihKab.addEventListener('change', isiAngka);
+  isian.forEach(input => input.addEventListener('input', tandaiPerubahan));
+  tombolKembali.addEventListener('click', isiAngka);
+  if (provAwal) { pilihProv.value = provAwal; isiKab(provAwal, kabAwal); tandaiPerubahan(); }
+</script>
+{% endif %}
+{% endblock %}

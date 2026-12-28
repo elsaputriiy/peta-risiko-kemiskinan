@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% from "_komponen.html" import kepala_halaman, judul_bagian, ubin, skala_risiko %}
+{% block judul %}{{ d.nama }} | Riwayat prediksi{% endblock %}
+{% block isi %}
+
+{% set keterangan_detail %}{{ d.provinsi|nama_provinsi ~ ', ' if d.provinsi }}{{ 'Prediksi daerah' if d.sumber == 'daerah' else 'Input manual' }}, dihitung {{ d.waktu|waktu }}, nomor {{ d.id }}{% endset %}
+{% call kepala_halaman('riwayat', d.nama, keterangan_detail,
+                       jejak=[('Beranda', url_for('beranda')), ('Riwayat prediksi', url_for('daftar_riwayat')), (d.nama, None)]) %}
+  <button type="button" onclick="window.print()" class="tombol-garis">{{ ikon('cetak', 'size-4') }}Cetak</button>
+  <form method="post" action="{{ url_for('hapus_riwayat') }}" onsubmit="return confirm('Hapus riwayat ini?')">
+    <input type="hidden" name="id" value="{{ d.id }}">
+    <button type="submit" class="tombol-garis border-tinggi/40 text-tinggi hover:bg-tinggi-muda">{{ ikon('hapus', 'size-4') }}Hapus</button>
+  </form>
+{% endcall %}
+
+<div class="grid items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+
+  {# ---------- Kesimpulan dan hasil tiap model ---------- #}
+  <section class="kartu p-6 sm:p-7">
+    {{ judul_bagian('target', 'Kesimpulan') }}
+    {% if kesimpulan.seri %}
+      <p class="mt-1 text-[1.7rem] leading-tight font-bold tracking-tight">Model belum sepakat</p>
+    {% elif kesimpulan.kelas == 1 %}
+      <p class="mt-1 text-[1.7rem] leading-tight font-bold tracking-tight text-tinggi">Risiko kemiskinan tinggi</p>
+    {% else %}
+      <p class="mt-1 text-[1.7rem] leading-tight font-bold tracking-tight text-hijau-teks">Risiko kemiskinan tidak tinggi</p>
+    {% endif %}
+    <p class="mt-1.5 text-[0.95rem] text-pudar">
+      {{ kesimpulan.tinggi }} dari {{ kesimpulan.total }} model menilai risikonya tinggi.
+      {% if d.peluang is not none %}Rata-rata peluang risiko tinggi {{ d.peluang|persen }}.{% endif %}
+    </p>
+    {{ skala_risiko(d.hasil, batas) }}
+
+    <div class="mt-7">{{ judul_bagian('lapisan', 'Hasil tiap model') }}</div>
+    <div class="space-y-3">
+      {% for h in d.hasil %}
+        <div class="rounded-xl border border-garis p-4">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="font-semibold">{{ h.algoritma }}</p>
+              {% if not h.error %}<p class="text-xs text-pudar">Seleksi fitur {{ h.metode_seleksi }}</p>{% endif %}
+            </div>
+            {% if not h.error %}<span class="lencana {{ 'lencana-tinggi' if h.kelas == 1 else 'lencana-rendah' }}">{{ h.label }}</span>{% endif %}
+          </div>
+          {% if h.error %}
+            <p class="mt-2 text-sm text-tinggi">{{ h.error }}</p>
+          {% else %}
+            {% if h.risiko is not none %}
+              <div class="mt-3 flex items-center gap-3">
+                <div class="h-2 flex-1 overflow-hidden rounded-full bg-permukaan-2">
+                  <div class="h-full rounded-full {{ 'bg-tinggi' if h.kelas == 1 else 'bg-hijau' }}" style="width: {{ (h.risiko * 100)|round(1) }}%"></div>
+                </div>
+                <span class="w-14 text-right text-sm font-semibold tabular-nums">{{ h.risiko|persen }}</span>
+              </div>
+            {% endif %}
+            <p class="mt-3 text-sm text-pudar"><span class="text-tinta">Indikator:</span> {{ h.fitur|join(', ') }}.</p>
+            {% for p in h.peringatan %}<div class="pesan pesan-waspada mt-3 mb-0 text-sm">{{ ikon('peringatan', 'size-4 mt-0.5 text-waspada') }}<span>{{ p }}</span></div>{% endfor %}
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  {# ---------- Angka indikator yang dipakai ---------- #}
+  <section class="kartu overflow-hidden">
+    <div class="border-b border-garis px-6 pt-5 pb-1">
+      {{ judul_bagian('daftar_cek', 'Angka indikator yang dipakai',
+         'Kolom data referensi menunjukkan angka asli daerah ini. Baris yang diubah untuk simulasi ditandai.' if d.asli
+         else 'Angka diisi sendiri lewat halaman Input manual.') }}
+    </div>
+    <div class="overflow-x-auto">
+      <table class="tabel">
+        <thead>
+          <tr><th>Indikator</th><th class="text-right">Angka dipakai</th>{% if d.asli %}<th class="text-right">Data referensi</th>{% endif %}<th>Dipakai oleh</th></tr>
+        </thead>
+        <tbody>
+          {% for b in baris %}
+            <tr class="{{ 'bg-waspada-muda' if b.diubah }}">
+              <td>
+                <span class="flex items-center gap-2.5">
+                  <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-permukaan-2 text-pudar">{{ ikon(b.ikon, 'size-4') }}</span>
+                  <span><span class="block font-medium">{{ b.label }}</span><span class="block text-xs text-pudar">{{ b.satuan|capitalize }}</span></span>
+                </span>
+              </td>
+              <td class="text-right font-semibold whitespace-nowrap">{{ b.nilai|angka }}</td>
+              {% if d.asli %}
+                <td class="text-right whitespace-nowrap {{ 'text-waspada' if b.diubah else 'text-pudar' }}">
+                  {{ b.asli|angka if b.asli is not none else '-' }}{% if b.diubah %}<span class="block text-xs">diubah</span>{% endif %}</td>
+              {% endif %}
+              <td class="text-sm text-pudar whitespace-nowrap">{{ b.dipakai_oleh|join(', ') or '-' }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

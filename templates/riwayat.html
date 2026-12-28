@@ -1,0 +1,218 @@
+{% extends "base.html" %}
+{% from "_komponen.html" import kepala_halaman, ubin %}
+{% block judul %}Riwayat prediksi | Peta Risiko Kemiskinan{% endblock %}
+{% block isi %}
+
+{{ kepala_halaman('riwayat', 'Riwayat prediksi',
+    'Semua prediksi dari halaman Prediksi daerah dan Input manual tersimpan di sini. Buka detail untuk melihat angka indikator dan hasil tiap model.',
+    jejak=[('Beranda', url_for('beranda')), ('Riwayat prediksi', None)]) }}
+
+{% if pesan %}
+  <div class="pesan pesan-ok">{{ ikon('centang', 'size-5 mt-0.5 text-hijau-teks') }}<p>{{ pesan }}</p></div>
+{% endif %}
+
+{# ---------- Ringkasan ---------- #}
+{% set persen_tinggi = (ringkasan.tinggi / ringkasan.total * 100)|round|int if ringkasan.total else 0 %}
+<div class="mb-8 grid grid-cols-2 gap-y-6 lg:grid-cols-4 lg:divide-x lg:divide-garis">
+  <div class="pr-6">
+    <p class="flex items-center gap-2.5 text-sm text-pudar">{{ ubin('riwayat', 'kecil', 'netral') }}Total prediksi</p>
+    <p class="mt-2 text-[2.6rem] leading-none font-bold tabular-nums">{{ ringkasan.total }}</p>
+    <p class="mt-2 text-sm text-pudar"><span class="font-semibold text-hijau-teks">+{{ ringkasan.hari_ini }}</span> hari ini</p>
+  </div>
+  <div class="lg:px-6">
+    <p class="flex items-center gap-2.5 text-sm text-pudar">{{ ubin('peringatan', 'kecil', 'bahaya') }}Risiko tinggi</p>
+    <p class="mt-2 text-[2.6rem] leading-none font-bold text-tinggi tabular-nums">{{ ringkasan.tinggi }}</p>
+    <p class="mt-2 text-sm text-pudar"><span class="font-semibold text-tinggi">{{ persen_tinggi }}%</span> dari semua prediksi</p>
+  </div>
+  <div class="pr-6 lg:px-6">
+    <p class="flex items-center gap-2.5 text-sm text-pudar">{{ ubin('perisai', 'kecil', 'lembut') }}Tidak tinggi</p>
+    <p class="mt-2 text-[2.6rem] leading-none font-bold tabular-nums">{{ ringkasan.rendah }}</p>
+    <p class="mt-2 text-sm text-pudar">{% if ringkasan.seri %}<span class="font-semibold text-waspada">{{ ringkasan.seri }}</span> belum sepakat{% else %}Semua prediksi punya kesimpulan{% endif %}</p>
+  </div>
+  <div class="lg:pl-6">
+    <p class="flex items-center gap-2.5 text-sm text-pudar">{{ ubin('sepakat', 'kecil', 'netral') }}Model sepakat</p>
+    <p class="mt-2 text-[2.6rem] leading-none font-bold tabular-nums">
+      {% if ringkasan.perbandingan %}{{ (ringkasan.sepakat / ringkasan.perbandingan * 100)|round|int }}%{% else %}-{% endif %}</p>
+    <p class="mt-2 text-sm text-pudar">dari {{ ringkasan.perbandingan }} perbandingan semua model</p>
+  </div>
+</div>
+
+{# ---------- Tabel riwayat ---------- #}
+<form method="post" action="{{ url_for('hapus_riwayat') }}" id="form-hapus" class="kartu overflow-visible">
+  <div class="flex flex-wrap items-center gap-3 border-b border-garis px-5 py-4">
+    <p class="mr-auto flex items-center gap-2 text-pudar">{{ ubin('lapisan', 'kecil', 'lembut') }}
+      Riwayat prediksi: <strong class="text-tinta" id="jumlah-tampil">{{ data|length }} data</strong></p>
+    <button type="submit" id="hapus-terpilih" class="tombol-garis hidden border-tinggi/40 text-tinggi hover:bg-tinggi-muda">
+      {{ ikon('hapus', 'size-4') }}Hapus <span id="jumlah-terpilih">0</span> terpilih</button>
+    <div class="bidang w-64 py-2 max-sm:w-full">
+      {{ ikon('cari', 'size-4') }}
+      <input type="search" id="cari" placeholder="Cari daerah atau provinsi" aria-label="Cari daerah atau provinsi">
+    </div>
+    <div class="bidang py-2 max-sm:w-full">
+      {{ ikon('saring', 'size-4') }}
+      <select id="saring-hasil" aria-label="Saring berdasarkan hasil">
+        <option value="">Semua hasil</option>
+        <option value="1">Kemiskinan tinggi</option>
+        <option value="0">Tidak tinggi</option>
+        <option value="seri">Belum sepakat</option>
+      </select>
+      {{ ikon('bawah', 'size-4 pointer-events-none') }}
+    </div>
+  </div>
+
+  {% if data %}
+  <div class="overflow-x-auto pb-40 -mb-40 lg:overflow-visible lg:pb-0 lg:mb-0">
+    <table class="tabel" id="tabel-riwayat">
+      <thead>
+        <tr>
+          <th class="w-12"><input type="checkbox" id="pilih-semua" class="size-4 accent-[var(--hijau)]" aria-label="Pilih semua"></th>
+          {% for kunci, teks in [('nama', 'Daerah'), ('provinsi', 'Provinsi'), ('model', 'Model'), ('hasil', 'Hasil'), ('peluang', 'Peluang'), ('waktu', 'Waktu')] %}
+            <th><button type="button" class="urutkan inline-flex items-center gap-1 hover:text-tinta" data-kunci="{{ kunci }}">
+              {{ teks }}<svg class="size-3.5 opacity-60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 9 5-5 5 5"/><path d="m7 15 5 5 5-5"/></svg>
+            </button></th>
+          {% endfor %}
+          <th class="text-right">Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in data %}
+          {% set status = 'seri' if d.kelas is none else d.kelas|string %}
+          <tr data-nama="{{ d.nama|lower }}" data-provinsi="{{ d.provinsi|lower }}" data-hasil="{{ status }}"
+              data-model="{{ d.algoritma }}" data-peluang="{{ d.peluang if d.peluang is not none else -1 }}"
+              data-waktu="{{ d.waktu.isoformat() }}">
+            <td><input type="checkbox" name="id" value="{{ d.id }}" class="pilih size-4 accent-[var(--hijau)]" aria-label="Pilih {{ d.nama }}"></td>
+            <td>
+              <a href="{{ url_for('detail_riwayat', id_=d.id) }}" class="flex items-center gap-3 text-tinta no-underline hover:underline">
+                <span class="grid size-9 shrink-0 place-items-center rounded-full text-xs font-bold
+                             {{ 'bg-tinggi-muda text-tinggi' if status == '1' else ('bg-hijau-muda text-hijau-teks' if status == '0' else 'bg-waspada-muda text-waspada') }}">
+                  {{ d.nama|inisial }}</span>
+                <span>
+                  <span class="block font-medium">{{ d.nama }}</span>
+                  <span class="block text-xs text-pudar">{{ 'Prediksi daerah' if d.sumber == 'daerah' else 'Input manual' }}</span>
+                </span>
+              </a>
+            </td>
+            <td class="text-pudar">{{ d.provinsi|nama_provinsi if d.provinsi else '-' }}</td>
+            <td class="whitespace-nowrap text-pudar">
+              {% if d.algoritma == 'semua' %}Semua model ({{ d.total }}){% else %}{{ MODELS[d.algoritma].algoritma if d.algoritma in MODELS else d.algoritma }}{% endif %}
+            </td>
+            <td>
+              {% if status == '1' %}<span class="lencana lencana-tinggi">Kemiskinan tinggi</span>
+              {% elif status == '0' %}<span class="lencana lencana-rendah">Tidak tinggi</span>
+              {% else %}<span class="lencana lencana-seri">Belum sepakat</span>{% endif %}
+            </td>
+            <td class="tabular-nums">{{ d.peluang|persen }}</td>
+            <td class="whitespace-nowrap text-pudar">{{ d.waktu|waktu }}</td>
+            <td class="relative text-right">
+              <button type="button" class="buka-aksi grid size-9 place-items-center rounded-lg text-pudar hover:bg-permukaan-2 hover:text-tinta ml-auto"
+                      aria-label="Aksi untuk {{ d.nama }}" aria-haspopup="menu" aria-expanded="false">{{ ikon('titik_tiga', 'size-4') }}</button>
+              <div class="menu-aksi absolute top-11 right-4 z-10 w-52 rounded-xl border border-garis bg-permukaan p-1.5 text-left shadow-lembut" role="menu" hidden>
+                <a href="{{ url_for('detail_riwayat', id_=d.id) }}" role="menuitem"
+                   class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-tinta no-underline hover:bg-permukaan-2">{{ ikon('lihat', 'size-4 text-pudar') }}Lihat detail</a>
+                <a href="{{ url_for('prediksi_daerah') if d.sumber == 'daerah' else url_for('input_manual') }}" role="menuitem"
+                   class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-tinta no-underline hover:bg-permukaan-2">{{ ikon('ulang', 'size-4 text-pudar') }}Prediksi baru</a>
+                <hr class="my-1.5 border-garis">
+                <button type="button" role="menuitem" data-hapus="{{ d.id }}" data-nama="{{ d.nama }}"
+                        class="hapus-satu flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-tinggi hover:bg-tinggi-muda">{{ ikon('hapus', 'size-4') }}Hapus riwayat</button>
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p id="kosong-saring" class="hidden px-5 py-10 text-center text-pudar">Tidak ada riwayat yang cocok. Ubah kata kunci atau saringan.</p>
+  {% else %}
+    <div class="flex flex-col items-center px-5 py-16 text-center">
+      <span class="grid size-12 place-items-center rounded-2xl bg-hijau-muda text-hijau-teks">{{ ikon('riwayat', 'size-6') }}</span>
+      <p class="mt-4 text-lg font-semibold">Belum ada riwayat prediksi</p>
+      <p class="mt-1 max-w-[46ch] text-pudar">Hitung risiko di halaman Prediksi daerah atau Input manual. Hasilnya akan tersimpan di sini.</p>
+      <a href="{{ url_for('prediksi_daerah') }}" class="tombol mt-5 no-underline">{{ ikon('prediksi', 'size-5') }}Mulai prediksi daerah</a>
+    </div>
+  {% endif %}
+</form>
+{% endblock %}
+
+{% block skrip %}
+<script>
+  const tabel = document.getElementById('tabel-riwayat');
+  if (tabel) {
+    const tbody = tabel.querySelector('tbody');
+    const baris = [...tbody.rows];
+    const cari = document.getElementById('cari');
+    const saring = document.getElementById('saring-hasil');
+    const pilihSemua = document.getElementById('pilih-semua');
+    const tombolHapus = document.getElementById('hapus-terpilih');
+    const formHapus = document.getElementById('form-hapus');
+
+    // Cari dan saring
+    function terapkan() {
+      const q = cari.value.trim().toLowerCase();
+      let tampil = 0;
+      baris.forEach(tr => {
+        const cocok = (!q || tr.dataset.nama.includes(q) || tr.dataset.provinsi.includes(q))
+                   && (!saring.value || tr.dataset.hasil === saring.value);
+        tr.hidden = !cocok;
+        if (cocok) tampil++;
+      });
+      document.getElementById('jumlah-tampil').textContent = tampil + ' data';
+      document.getElementById('kosong-saring').classList.toggle('hidden', tampil > 0);
+    }
+    cari.addEventListener('input', terapkan);
+    saring.addEventListener('change', terapkan);
+
+    // Urutkan kolom
+    const arah = {};
+    document.querySelectorAll('.urutkan').forEach(btn => btn.addEventListener('click', () => {
+      const k = btn.dataset.kunci;
+      arah[k] = !arah[k];
+      const angka = k === 'peluang';
+      baris.sort((a, b) => {
+        const x = a.dataset[k], y = b.dataset[k];
+        const hasil = angka ? parseFloat(x) - parseFloat(y) : x.localeCompare(y, 'id');
+        return arah[k] ? hasil : -hasil;
+      }).forEach(tr => tbody.appendChild(tr));
+    }));
+
+    // Pilih untuk dihapus
+    function perbaruiPilihan() {
+      const n = baris.filter(tr => tr.querySelector('.pilih').checked).length;
+      document.getElementById('jumlah-terpilih').textContent = n;
+      tombolHapus.classList.toggle('hidden', n === 0);
+      pilihSemua.checked = n > 0 && n === baris.length;
+    }
+    pilihSemua.addEventListener('change', () => {
+      baris.forEach(tr => { if (!tr.hidden) tr.querySelector('.pilih').checked = pilihSemua.checked; });
+      perbaruiPilihan();
+    });
+    tbody.addEventListener('change', e => { if (e.target.classList.contains('pilih')) perbaruiPilihan(); });
+    formHapus.addEventListener('submit', e => {
+      const n = document.getElementById('jumlah-terpilih').textContent;
+      if (!confirm('Hapus ' + n + ' riwayat terpilih? Tindakan ini tidak bisa dibatalkan.')) e.preventDefault();
+    });
+
+    // Menu aksi tiap baris
+    function tutupSemuaMenu() {
+      document.querySelectorAll('.menu-aksi').forEach(m => { m.hidden = true; });
+      document.querySelectorAll('.buka-aksi').forEach(b => b.setAttribute('aria-expanded', 'false'));
+    }
+    document.querySelectorAll('.buka-aksi').forEach(btn => btn.addEventListener('click', e => {
+      e.stopPropagation();
+      const menu = btn.nextElementSibling;
+      const buka = menu.hidden;
+      tutupSemuaMenu();
+      menu.hidden = !buka;
+      btn.setAttribute('aria-expanded', buka);
+    }));
+    document.addEventListener('click', tutupSemuaMenu);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') tutupSemuaMenu(); });
+
+    // Hapus satu riwayat dari menu aksi
+    document.querySelectorAll('.hapus-satu').forEach(btn => btn.addEventListener('click', () => {
+      if (!confirm('Hapus riwayat "' + btn.dataset.nama + '"?')) return;
+      baris.forEach(tr => { tr.querySelector('.pilih').checked = tr.querySelector('.pilih').value === btn.dataset.hapus; });
+      formHapus.submit();
+    }));
+  }
+</script>
+{% endblock %}

@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% from "_komponen.html" import kepala_halaman, ubin %}
+{% block judul %}Prioritas provinsi | Peta Risiko Kemiskinan{% endblock %}
+{% block isi %}
+{{ kepala_halaman('prioritas', 'Daerah mana yang perlu didahulukan?',
+    'Semua kabupaten dan kota dalam satu provinsi diurutkan dari peluang risiko kemiskinan tinggi yang terbesar. Daerah di urutan atas adalah kandidat utama program penanggulangan kemiskinan.',
+    jejak=[('Beranda', url_for('beranda')), ('Prioritas provinsi', None)]) }}
+
+<form method="get" id="saring" class="mb-6 grid items-center gap-4 md:grid-cols-[2fr_1.4fr_auto]">
+  <div class="bidang">
+    <label for="p-provinsi">Provinsi</label>{{ ikon('peta', 'size-5') }}
+    <select id="p-provinsi" name="provinsi">
+      {% for p in provinsi_list %}<option value="{{ p }}" {% if p == provinsi %}selected{% endif %}>{{ p|nama_provinsi }}</option>{% endfor %}
+    </select>{{ ikon('bawah', 'size-4 pointer-events-none') }}
+  </div>
+  <div class="bidang">
+    <label for="p-model">Model</label>{{ ikon('lapisan', 'size-5') }}
+    <select id="p-model" name="algoritma">
+      {% for kunci, m in MODELS.items() %}
+        <option value="{{ kunci }}" {% if kunci == algoritma %}selected{% endif %}>{{ m.algoritma }}{% if kunci == MODEL_TERBAIK %} (terbaik){% endif %}</option>
+      {% endfor %}
+    </select>{{ ikon('bawah', 'size-4 pointer-events-none') }}
+  </div>
+  <button type="submit" class="tombol">{{ ikon('prioritas', 'size-5') }}Tampilkan urutan</button>
+</form>
+
+{% if pesan %}
+  <div class="pesan pesan-waspada">{{ ikon('peringatan', 'size-5 mt-0.5 text-waspada') }}<p>{{ pesan }}</p></div>
+{% elif baris %}
+  {% set jumlah_tinggi = baris|selectattr('kelas', 'equalto', 1)|list|length %}
+  <div class="kartu overflow-hidden">
+    <div class="flex flex-wrap items-baseline gap-x-2 border-b border-garis px-5 py-4">
+      <span class="text-[1.6rem] leading-none font-bold text-tinggi tabular-nums">{{ jumlah_tinggi }}</span>
+      <span class="text-pudar">dari {{ baris|length }} kabupaten dan kota di {{ provinsi|nama_provinsi }} diperkirakan berisiko kemiskinan tinggi</span>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="tabel">
+        <thead><tr><th class="w-20 text-right">Urutan</th><th>Kabupaten atau kota</th><th>Perkiraan</th><th class="min-w-60">Peluang risiko tinggi</th></tr></thead>
+        <tbody>
+          {% for h in baris %}
+            <tr>
+              <td class="text-right text-pudar tabular-nums">{{ loop.index }}</td>
+              <td class="font-medium">{{ h.kabkota }}</td>
+              {% if h.error %}
+                <td colspan="2" class="text-sm text-pudar">{{ h.error }}</td>
+              {% else %}
+                <td><span class="lencana {{ 'lencana-tinggi' if h.kelas == 1 else 'lencana-rendah' }}">{{ h.label }}</span></td>
+                <td>
+                  {% if h.risiko is not none %}
+                    <div class="flex items-center gap-3">
+                      <div class="h-2 flex-1 overflow-hidden rounded-full bg-permukaan-2">
+                        <div class="h-full rounded-full {{ 'bg-tinggi' if h.kelas == 1 else 'bg-hijau' }}" style="width: {{ (h.risiko * 100)|round(1) }}%"></div>
+                      </div>
+                      <span class="w-14 text-right tabular-nums">{{ h.risiko|persen }}</span>
+                    </div>
+                  {% else %}<span class="text-sm text-pudar">Model ini tidak memberi peluang</span>{% endif %}
+                </td>
+              {% endif %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <p class="mt-4 text-sm text-pudar">Angka indikator diambil dari data referensi. Urutan ini perkiraan model, bukan angka resmi BPS.</p>
+{% endif %}
+{% endblock %}
+
+{% block skrip %}
+<script>
+  // Daftar langsung diperbarui saat provinsi atau model diganti
+  document.querySelectorAll('#saring select').forEach(s => s.addEventListener('change', () => s.form.submit()));
+</script>
+{% endblock %}

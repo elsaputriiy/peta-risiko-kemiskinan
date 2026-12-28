@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% from "_komponen.html" import kepala_halaman, judul_bagian, ubin, pilih_model, bidang_indikator, panel_hasil %}
+{% block judul %}Input manual | Peta Risiko Kemiskinan{% endblock %}
+{% block isi %}
+{% set ikon_kelompok = {"Pendidikan dan kesehatan": "pendidikan", "Ekonomi": "uang", "Ketenagakerjaan": "kerja", "Infrastruktur dasar": "air"} %}
+
+
+{{ kepala_halaman('manual', 'Hitung risiko dari angka sendiri',
+    'Isi indikator dari tabel atau publikasi BPS, lalu pilih model anggota yang ingin dipakai. Hasilnya tersimpan otomatis di riwayat prediksi.',
+    jejak=[('Beranda', url_for('beranda')), ('Input manual', None)]) }}
+
+{% if error %}
+  <div class="pesan pesan-salah" role="alert">{{ ikon('peringatan', 'size-5 mt-0.5 text-tinggi') }}
+    <div><p class="font-semibold">Ada isian yang perlu diperbaiki.</p>
+      <ul class="mt-1 list-disc pl-5">{% for e in error %}<li>{{ e }}</li>{% endfor %}</ul></div>
+  </div>
+{% endif %}
+
+<div class="grid items-start gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+  <form method="post" class="kartu p-6 sm:p-7">
+    {{ pilih_model(model_terpilih, bandingkan) }}
+
+    <section class="border-t border-garis pt-5 pb-2">
+      {{ judul_bagian('tagar', 'Identitas data', 'Supaya mudah dicari di riwayat prediksi') }}
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div class="bidang">
+          <label for="nama-data">Nama data</label>
+          {{ ikon('tagar', 'size-5') }}
+          <input type="text" id="nama-data" name="nama_data" value="{{ form.get('nama_data', '') }}"
+                 placeholder="Contoh: Simulasi Kab. Sampang, air minum 90%" maxlength="80">
+        </div>
+        <div class="bidang">
+          <label for="provinsi-manual">Provinsi (opsional)</label>
+          {{ ikon('peta', 'size-5') }}
+          <select id="provinsi-manual" name="provinsi_manual">
+            <option value="">Tidak diisi</option>
+            {% for p in provinsi_list %}<option value="{{ p }}" {% if form.get('provinsi_manual') == p %}selected{% endif %}>{{ p|nama_provinsi }}</option>{% endfor %}
+          </select>
+          {{ ikon('bawah', 'size-4 pointer-events-none') }}
+        </div>
+      </div>
+    </section>
+
+    {% for nama_kelompok, daftar in kelompok %}
+      <section class="border-t border-garis pt-5 pb-1 mt-4">
+        {{ judul_bagian(ikon_kelompok.get(nama_kelompok, 'lapisan'), nama_kelompok) }}
+        <div class="grid gap-x-4 gap-y-4.5 sm:grid-cols-2">
+          {% for f in daftar %}{{ bidang_indikator(f, form) }}{% endfor %}
+        </div>
+      </section>
+    {% endfor %}
+
+    <div class="mt-6 flex flex-wrap items-center gap-3 border-t border-garis pt-5">
+      <button type="submit" class="tombol" {% if not MODELS %}disabled{% endif %}>{{ ikon('aktivitas', 'size-5') }}Hitung risiko</button>
+      <a href="{{ url_for('input_manual') }}" class="tombol-garis no-underline">{{ ikon('ulang', 'size-4') }}Kosongkan form</a>
+    </div>
+  </form>
+
+  <section class="kartu p-6 sm:p-7 lg:sticky lg:top-24" id="hasil" aria-live="polite">
+    {{ panel_hasil(hasil, kesimpulan, batas,
+                   judul_daerah=(form.get('nama_data') or 'Data manual tanpa nama') if hasil else None,
+                   id_riwayat=id_riwayat,
+                   teks_kosong='Isi indikator, lalu tekan Hitung risiko. Kolom yang wajib hanya indikator yang dipakai model terpilih.') }}
+  </section>
+</div>
+{% endblock %}
+
+{% block skrip %}
+<script>
+  if (window.innerWidth < 1024 && document.querySelector('#hasil .titik, #hasil ul')) {
+    document.getElementById('hasil').scrollIntoView({ block: 'start' });
+  }
+</script>
+{% endblock %}

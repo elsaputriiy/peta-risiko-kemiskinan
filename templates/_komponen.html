@@ -1,0 +1,210 @@
+{# ==========================================================================
+   Potongan tampilan yang dipakai di beberapa halaman.
+   Impor dengan: {% from "_komponen.html" import kepala_halaman, judul_bagian, ubin, ... %}
+   ========================================================================== #}
+
+{# ---------- Ubin ikon: kotak berwarna berisi ikon, ukurannya baku ----------
+   ukuran: 'besar' (48px, ikon 24px), 'sedang' (40px, ikon 20px), 'kecil' (32px, ikon 16px)
+   gaya  : 'merek', 'lembut', 'netral', 'bahaya' #}
+{% macro ubin(nama_ikon, ukuran='sedang', gaya='lembut') %}
+  {% set kotak = {'besar': 'size-12 rounded-2xl', 'sedang': 'size-10 rounded-xl', 'kecil': 'size-8 rounded-lg'}[ukuran] %}
+  {% set isi = {'besar': 'size-6', 'sedang': 'size-5', 'kecil': 'size-4'}[ukuran] %}
+  {% set warna = {'merek': 'bg-racing text-asam', 'lembut': 'bg-hijau-muda text-hijau-teks',
+                  'netral': 'bg-permukaan-2 text-pudar ring-1 ring-garis', 'bahaya': 'bg-tinggi-muda text-tinggi'}[gaya] %}
+  <span class="grid shrink-0 place-items-center {{ kotak }} {{ warna }}">{{ ikon(nama_ikon, isi) }}</span>
+{% endmacro %}
+
+{# ---------- Kepala halaman: jejak, ubin ikon, judul, keterangan, tombol di kanan ---------- #}
+{% macro kepala_halaman(nama_ikon, judul, keterangan='', jejak=None) %}
+  <header class="mb-8">
+    {% if jejak %}
+      <nav class="jangan-cetak mb-4 flex items-center gap-1.5 text-sm text-pudar" aria-label="Lokasi halaman">
+        {% for teks, tautan in jejak %}
+          {% if tautan %}<a href="{{ tautan }}" class="text-pudar no-underline hover:text-tinta">{{ teks }}</a>{{ ikon('kanan', 'size-4') }}
+          {% else %}<span class="text-tinta">{{ teks }}</span>{% endif %}
+        {% endfor %}
+      </nav>
+    {% endif %}
+    <div class="flex flex-wrap items-start justify-between gap-4">
+      <div class="flex items-start gap-4">
+        {{ ubin(nama_ikon, 'besar', 'merek') }}
+        <div>
+          <h1 class="judul-halaman">{{ judul }}</h1>
+          {% if keterangan %}<p class="sub-halaman">{{ keterangan }}</p>{% endif %}
+        </div>
+      </div>
+      {% if caller is defined %}<div class="jangan-cetak flex flex-wrap gap-2">{{ caller() }}</div>{% endif %}
+    </div>
+  </header>
+{% endmacro %}
+
+{# ---------- Judul bagian di dalam kartu atau halaman ---------- #}
+{% macro judul_bagian(nama_ikon, teks, keterangan='') %}
+  <div class="mb-4 flex items-center gap-3">
+    {{ ubin(nama_ikon, 'kecil', 'lembut') }}
+    <div>
+      <h2 class="text-base leading-tight font-semibold">{{ teks }}</h2>
+      {% if keterangan %}<p class="text-sm text-pudar">{{ keterangan }}</p>{% endif %}
+    </div>
+  </div>
+{% endmacro %}
+
+{# ---------- Tab model per anggota + saklar "Bandingkan semua model" ---------- #}
+{% macro pilih_model(model_terpilih, bandingkan) %}
+  <div class="mb-6">
+    <div class="mb-2.5 flex flex-wrap items-center justify-between gap-3">
+      <span class="text-sm font-medium text-pudar">Model yang dipakai</span>
+      {% if MODELS|length > 1 %}
+        <label class="inline-flex cursor-pointer items-center gap-3 rounded-xl border border-garis bg-permukaan px-3.5 py-2 text-sm font-medium">
+          Bandingkan semua model
+          <input type="checkbox" name="bandingkan" value="1" id="saklar-bandingkan" class="peer sr-only" {% if bandingkan %}checked{% endif %}>
+          <span class="relative h-5.5 w-10 rounded-full bg-garis-tegas transition-colors peer-checked:bg-hijau
+                       after:absolute after:top-0.75 after:left-0.75 after:size-4 after:rounded-full after:bg-white after:transition-transform
+                       peer-checked:after:translate-x-4.5 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-hijau"></span>
+        </label>
+      {% endif %}
+    </div>
+    <div id="tab-model" class="grid gap-1 rounded-xl border border-garis bg-permukaan-2 p-1 transition-opacity
+                               {{ 'sm:grid-cols-3' if MODELS|length >= 3 else ('sm:grid-cols-2' if MODELS|length == 2 else 'grid-cols-1') }}
+                               {{ 'opacity-45' if bandingkan and MODELS|length > 1 }}" role="radiogroup" aria-label="Pilih model">
+      {% for kunci, p in MODELS.items() %}
+        <label class="relative cursor-pointer">
+          <input type="radio" name="model" value="{{ kunci }}" class="peer sr-only" {% if model_terpilih == kunci %}checked{% endif %}>
+          <span class="block rounded-lg px-3 py-2 text-center transition-all
+                       peer-checked:bg-permukaan peer-checked:shadow-lembut peer-checked:ring-1 peer-checked:ring-garis
+                       peer-focus-visible:outline-2 peer-focus-visible:outline-hijau hover:text-tinta">
+            <span class="block text-[0.95rem] font-semibold">{{ p.algoritma }}</span>
+            <span class="block text-xs text-pudar">Seleksi fitur {{ p.metode_seleksi }}{% if kunci == MODEL_TERBAIK %}, terbaik{% endif %}</span>
+          </span>
+        </label>
+      {% endfor %}
+    </div>
+    {% if MODELS|length > 1 %}
+      <p id="catatan-bandingkan" class="mt-2 text-sm text-pudar" {% if not bandingkan %}hidden{% endif %}>
+        Semua model akan dihitung dan hasilnya ditampilkan berdampingan, jadi isi semua indikator.</p>
+    {% endif %}
+    <p id="catatan-model" class="mt-2 flex items-start gap-2 text-sm text-pudar" hidden>
+      {{ ikon('tentang', 'size-4 mt-0.5 shrink-0') }}<span></span></p>
+    {# Daftar indikator yang dipakai tiap model, untuk meredupkan kolom yang tidak dipakai #}
+    <script type="application/json" id="fitur-model">{{ peta_fitur_model()|tojson }}</script>
+  </div>
+{% endmacro %}
+
+{# ---------- Satu isian indikator dengan label di garis atas ---------- #}
+{% macro bidang_indikator(f, form) %}
+  <div class="kolom-indikator transition-opacity duration-200" data-fitur="{{ f.nama }}">
+    <div class="bidang">
+      <label for="f-{{ loop_id(f.nama) }}">{{ f.label }}</label>
+      {{ ikon(f.ikon, 'size-5') }}
+      <input type="number" step="any" inputmode="decimal" id="f-{{ loop_id(f.nama) }}" name="{{ f.nama }}" data-fitur="{{ f.nama }}"
+             value="{{ form.get(f.nama, '') }}" placeholder="0"
+             {% if f.min is not none %}min="{{ f.min }}"{% endif %} {% if f.max is not none %}max="{{ f.max }}"{% endif %}>
+      <span class="bidang-satuan">{{ f.satuan_pendek }}</span>
+    </div>
+    <p class="mt-1.5 px-1 text-xs text-pudar"><span class="teks-dipakai">Dipakai {{ f.dipakai_oleh|join(', ') }}</span><span class="medan-ubah text-waspada" hidden></span></p>
+  </div>
+{% endmacro %}
+
+{# ---------- Skala risiko ---------- #}
+{% macro skala_risiko(hasil, batas) %}
+  {% set pin = hasil|selectattr('risiko', 'number')|list %}
+  {% if pin %}
+    <div class="skala mt-6 mb-1" role="img"
+         aria-label="Peluang risiko tinggi: {% for h in pin %}{{ h.algoritma }} {{ h.risiko|persen }}{% if not loop.last %}, {% endif %}{% endfor %}">
+      <div class="skala-legenda" aria-hidden="true"></div>
+      <div class="skala-badan" style="--batas: {{ batas * 100 }}">
+        {% for h in pin %}
+          <div class="skala-baris">
+            <span class="text-sm font-semibold">{{ h.singkatan }}</span>
+            <div class="skala-jalur">
+              <span class="titik {{ 'tinggi' if h.kelas == 1 else 'rendah' }} {% if h.risiko > 0.78 %}nilai-kiri{% endif %}"
+                    data-posisi="{{ (h.risiko * 100)|round(1) }}" style="left: 0%">
+                <span class="titik-nilai">{{ h.risiko|persen }}</span>
+              </span>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+      <div class="mt-1.5 flex justify-between text-xs text-pudar tabular-nums" style="margin-left: 3.4rem">
+        <span>0%</span><span class="text-tinta">Batas keputusan {{ (batas * 100)|int }}%</span><span>100%</span>
+      </div>
+    </div>
+  {% endif %}
+{% endmacro %}
+
+{# ---------- Panel hasil prediksi ---------- #}
+{% macro panel_hasil(hasil, kesimpulan, batas, judul_daerah=None, id_riwayat=None, teks_kosong='') %}
+  {% if not hasil %}
+    <div class="flex items-start gap-3">
+      {{ ubin('aktivitas', 'sedang', 'lembut') }}
+      <div>
+        <h2 class="text-lg font-semibold">Hasil muncul di sini</h2>
+        <p class="text-sm text-pudar">{{ teks_kosong }}</p>
+      </div>
+    </div>
+    <div class="skala skala-kosong mt-7" aria-hidden="true">
+      <div class="skala-legenda opacity-40"></div>
+      <div class="skala-badan" style="--batas: {{ batas * 100 }}">
+        {% for kunci, p in MODELS.items() %}
+          <div class="skala-baris"><span class="text-sm font-semibold text-pudar">{{ singkat(p.algoritma) }}</span><div class="skala-jalur"></div></div>
+        {% endfor %}
+      </div>
+      <div class="mt-1.5 flex justify-between text-xs text-pudar" style="margin-left: 3.4rem"><span>0%</span><span>Batas keputusan {{ (batas * 100)|int }}%</span><span>100%</span></div>
+    </div>
+  {% else %}
+    {% if judul_daerah %}<p class="flex items-center gap-1.5 text-sm text-pudar">{{ ikon('prediksi', 'size-4') }}{{ judul_daerah }}</p>{% endif %}
+
+    {% if kesimpulan %}
+      {% if kesimpulan.seri %}
+        <p class="mt-1 text-[1.7rem] leading-tight font-bold tracking-tight">Model belum sepakat</p>
+      {% elif kesimpulan.kelas == 1 %}
+        <p class="mt-1 text-[1.7rem] leading-tight font-bold tracking-tight text-tinggi">Risiko kemiskinan tinggi</p>
+      {% else %}
+        <p class="mt-1 text-[1.7rem] leading-tight font-bold tracking-tight text-hijau-teks">Risiko kemiskinan tidak tinggi</p>
+      {% endif %}
+      {% if kesimpulan.total > 1 %}
+        <p class="mt-1.5 text-[0.95rem] text-pudar">
+          {% if kesimpulan.tinggi == kesimpulan.total %}Semua model sepakat daerah ini berisiko tinggi.
+          {% elif kesimpulan.tinggi == 0 %}Semua model sepakat risikonya tidak tinggi.
+          {% else %}{{ kesimpulan.tinggi }} dari {{ kesimpulan.total }} model menilai risikonya tinggi. Daerah seperti ini berada
+            di wilayah abu-abu dan perlu dicek dengan data lain.{% endif %}
+        </p>
+      {% endif %}
+      {{ skala_risiko(hasil, batas) }}
+    {% endif %}
+
+    <ul class="mt-5 divide-y divide-garis border-y border-garis">
+      {% for h in hasil %}
+        <li class="py-3.5">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="font-semibold">{{ h.algoritma }}{% if h.kunci == MODEL_TERBAIK %} <span class="lencana lencana-terbaik ml-1 align-middle">Terbaik</span>{% endif %}</p>
+              {% if not h.error %}<p class="text-xs text-pudar">Seleksi fitur {{ h.metode_seleksi }}, {{ h.fitur|length }} indikator</p>{% endif %}
+            </div>
+            {% if not h.error %}
+              <div class="text-right">
+                <span class="lencana {{ 'lencana-tinggi' if h.kelas == 1 else 'lencana-rendah' }}">{{ h.label }}</span>
+                {% if h.risiko is not none %}<p class="mt-1 text-sm text-pudar tabular-nums">peluang {{ h.risiko|persen }}</p>{% endif %}
+              </div>
+            {% endif %}
+          </div>
+          {% if h.error %}
+            <div class="pesan pesan-salah mt-2.5 mb-0 text-sm">{{ h.error }}</div>
+          {% else %}
+            {% for p in h.peringatan %}<div class="pesan pesan-waspada mt-2.5 mb-0 text-sm">{{ ikon('peringatan', 'size-4 mt-0.5 text-waspada') }}<span>{{ p }}</span></div>{% endfor %}
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+
+    {% if id_riwayat %}
+      <div class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-permukaan-2 px-4 py-3 text-sm">
+        <span class="flex items-center gap-2 text-pudar">{{ ikon('centang', 'size-4 text-hijau-teks') }}Tersimpan di riwayat prediksi</span>
+        <a href="{{ url_for('detail_riwayat', id_=id_riwayat) }}" class="inline-flex items-center gap-1 font-semibold no-underline hover:underline">
+          Lihat detail {{ ikon('kanan', 'size-4') }}</a>
+      </div>
+    {% endif %}
+    <p class="mt-4 text-xs text-pudar">Risiko tinggi berarti persentase penduduk miskin diperkirakan di atas sekitar 20%.
+      Ini perkiraan model, bukan angka resmi BPS.</p>
+  {% endif %}
+{% endmacro %}

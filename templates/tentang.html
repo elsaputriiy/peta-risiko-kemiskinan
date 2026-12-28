@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "_komponen.html" import kepala_halaman, judul_bagian %}
+{% block judul %}Tentang | Peta Risiko Kemiskinan{% endblock %}
+{% block isi %}
+{{ kepala_halaman('tentang', 'Tentang aplikasi ini',
+    'Aplikasi ini memperkirakan apakah sebuah kabupaten atau kota berisiko kemiskinan tinggi, hanya dari indikator pembangunannya. Penjelasan lengkap model dan indikator ada di halaman Beranda.',
+    jejak=[('Beranda', url_for('beranda')), ('Tentang', None)]) }}
+<article class="max-w-[76ch]">
+  <div class="kartu space-y-8 p-7">
+    <section>
+      {{ judul_bagian('lapisan', 'Data yang dipakai') }}
+      <ul class="list-disc space-y-1.5 pl-5 marker:text-pudar">
+        <li>Dataset Kaggle Klasifikasi Tingkat Kemiskinan di Indonesia, bersumber dari BPS, berisi 514 kabupaten dan kota.</li>
+        <li>Data referensi untuk isi otomatis: {% if ada_referensi %}{{ jumlah_daerah }} kabupaten dan kota.{% else %}belum tersedia.{% endif %}</li>
+        <li>Persentase penduduk miskin (P0), nama provinsi, dan nama kabupaten atau kota tidak dipakai sebagai input model.
+          P0 adalah dasar pembentukan label, sehingga memakainya sama dengan memberi model kunci jawaban.</li>
+      </ul>
+    </section>
+
+    <section>
+      {{ judul_bagian('tentang', 'Arti "risiko kemiskinan tinggi"') }}
+      <p>Dokumentasi dataset hanya menyebut label sebagai kategori kemiskinan rendah atau tinggi. Dari analisis data,
+        label tinggi berkaitan erat dengan P0 di atas sekitar 20%. Sebanyak 507 dari 514 daerah (98,6%) mengikuti pola itu.
+        Sebagai pembanding, angka kemiskinan nasional 2025 menurut BPS adalah 8,47%.</p>
+    </section>
+
+    <section>
+      {{ judul_bagian('perbandingan', 'Metode') }}
+      <p>Setiap anggota tim membangun satu model: Random Forest, SVM, dan Decision Tree. Indikator dipilih dengan metode
+        seleksi fitur, lalu hyperparameter dioptimasi dengan GridSearchCV. Model terbaik dipilih dari F1 cross-validation.</p>
+    </section>
+
+    <section>
+      {{ judul_bagian('peringatan', 'Keterbatasan') }}
+      <ul class="list-disc space-y-1.5 pl-5 marker:text-pudar">
+        <li>Daerah berisiko tinggi hanya 62 dari 514, sehingga model masih sering keliru untuk daerah dengan P0 sekitar 13 sampai 27%.</li>
+        <li>Model dilatih dari data satu periode. Angka dari tahun lain bisa menghasilkan perkiraan yang kurang tepat.</li>
+        <li>Isian di luar rentang data latih diberi peringatan, karena model belum pernah melihat kondisi seperti itu.</li>
+        <li>Hasil aplikasi adalah perkiraan dan tidak menggantikan angka resmi BPS.</li>
+      </ul>
+    </section>
+  </div>
+</article>
+{% endblock %}

@@ -1,0 +1,225 @@
+/* ==========================================================================
+   Sumber CSS Tailwind v4 untuk Peta Risiko Kemiskinan.
+   Di-compile menjadi static/css/output.css (lihat README). Jangan edit output.css langsung.
+
+   Palet: Racing Green #05513D, Championship White #F1F1EE, Off-Black #1A191B, Acid Green #8FFE09.
+   Semua warna lewat variabel di bawah, jadi mode gelap cukup mengganti nilai variabelnya.
+   ========================================================================== */
+
+@import "tailwindcss";
+@source "../../templates";
+
+/* Mode gelap aktif kalau <html> punya kelas "dark" */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ---------- Huruf lokal (tidak perlu internet) ---------- */
+@font-face { font-family: "DM Sans"; src: url("../fonts/dmsans-var.woff") format("woff"); font-weight: 100 1000; font-display: swap; }
+@font-face { font-family: "Gelasio"; src: url("../fonts/gelasio-italic-var.woff") format("woff"); font-weight: 400 700; font-style: italic; font-display: swap; }
+
+/* ---------- Nilai warna: mode terang ---------- */
+:root {
+  --latar: #f1f1ee;          /* Championship White */
+  --permukaan: #ffffff;
+  --permukaan-2: #f7f7f4;
+  --tinta: #1a191b;          /* Off-Black */
+  --pudar: #615f64;
+  --garis: #e2e2dc;
+  --garis-tegas: #cbcbc3;
+
+  --hijau: #05513d;          /* Racing Green: aksi utama dan "tidak tinggi" */
+  --hijau-hover: #043e2f;
+  --hijau-teks: #05513d;
+  --hijau-muda: #e2eee9;
+  --asam: #8ffe09;           /* Acid Green: aksen kecil, penanda aktif */
+  --di-atas-utama: #ffffff;  /* warna teks di atas tombol utama */
+
+  --tinggi: #c03a2b;         /* khusus risiko tinggi */
+  --tinggi-muda: #fbe8e5;
+  --waspada: #8a5a00;
+  --waspada-muda: #fff3d6;
+  --waspada-garis: #e0b04a;
+
+  --bayangan: 0 1px 2px rgb(26 25 27 / 0.06), 0 8px 24px -12px rgb(26 25 27 / 0.12);
+  color-scheme: light;
+}
+
+/* ---------- Nilai warna: mode gelap ---------- */
+.dark {
+  --latar: #111012;
+  --permukaan: #1a191b;      /* Off-Black */
+  --permukaan-2: #222124;
+  --tinta: #f1f1ee;
+  --pudar: #a5a3a8;
+  --garis: #2d2c30;
+  --garis-tegas: #3d3c41;
+
+  --hijau: #8ffe09;          /* di mode gelap, aksi utama memakai Acid Green */
+  --hijau-hover: #a6ff3d;
+  --hijau-teks: #8ffe09;
+  --hijau-muda: rgb(143 254 9 / 0.12);
+  --asam: #8ffe09;
+  --di-atas-utama: #1a191b;
+
+  --tinggi: #ff7b6b;
+  --tinggi-muda: rgb(255 123 107 / 0.14);
+  --waspada: #f4c561;
+  --waspada-muda: rgb(244 197 97 / 0.12);
+  --waspada-garis: #8a6a25;
+
+  --bayangan: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 32px -12px rgb(0 0 0 / 0.6);
+  color-scheme: dark;
+}
+
+/* Token Tailwind: --color-hijau menjadi bg-hijau, text-hijau, border-hijau, dan seterusnya */
+@theme inline {
+  --font-sans: "DM Sans", "Segoe UI", Helvetica, Arial, sans-serif;
+  --font-merek: "Gelasio", Georgia, serif;
+
+  --color-latar: var(--latar);
+  --color-permukaan: var(--permukaan);
+  --color-permukaan-2: var(--permukaan-2);
+  --color-tinta: var(--tinta);
+  --color-pudar: var(--pudar);
+  --color-garis: var(--garis);
+  --color-garis-tegas: var(--garis-tegas);
+  --color-hijau: var(--hijau);
+  --color-hijau-hover: var(--hijau-hover);
+  --color-hijau-teks: var(--hijau-teks);
+  --color-hijau-muda: var(--hijau-muda);
+  --color-asam: var(--asam);
+  --color-di-atas-utama: var(--di-atas-utama);
+  --color-racing: #05513d;
+  --color-tinggi: var(--tinggi);
+  --color-tinggi-muda: var(--tinggi-muda);
+  --color-waspada: var(--waspada);
+  --color-waspada-muda: var(--waspada-muda);
+  --color-waspada-garis: var(--waspada-garis);
+
+  --shadow-lembut: var(--bayangan);
+}
+
+/* ---------- Dasar ---------- */
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body { @apply bg-latar text-tinta font-sans antialiased leading-relaxed; font-optical-sizing: auto; }
+  h1, h2, h3 { @apply text-tinta tracking-tight; }
+  a { @apply text-hijau-teks underline-offset-3; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-hijau rounded-md; }
+  code { @apply text-[0.88em]; }
+  ::selection { background: var(--asam); color: #1a191b; }
+}
+
+/* ---------- Komponen ----------
+   Pakai kelas ini saat menambah halaman supaya tampilannya konsisten. */
+@layer components {
+  .kartu { @apply rounded-2xl border border-garis bg-permukaan shadow-lembut; }
+
+  /* Isian dengan label yang duduk di garis atas, seperti contoh form invoice */
+  .bidang {
+    @apply relative flex items-center gap-2.5 rounded-xl border border-garis-tegas bg-permukaan px-3.5 pt-3 pb-2.5
+           transition-colors duration-150 hover:border-pudar
+           focus-within:border-hijau focus-within:ring-3 focus-within:ring-hijau/15;
+  }
+  .bidang > label, .bidang > .bidang-label {
+    @apply absolute -top-2.5 left-3 bg-permukaan px-1 text-[0.8rem] font-medium text-pudar;
+  }
+  .bidang:focus-within > label { @apply text-hijau-teks; }
+  .bidang > svg { @apply text-pudar; }
+  .bidang input, .bidang select {
+    @apply w-full min-w-0 appearance-none bg-transparent py-0.5 text-[0.98rem] text-tinta tabular-nums outline-none
+           placeholder:text-pudar/70;
+  }
+  .bidang-satuan { @apply shrink-0 text-sm whitespace-nowrap text-pudar; }
+  .bidang.diubah { @apply border-waspada-garis bg-waspada-muda; }
+  .bidang.diubah > label { background: linear-gradient(to bottom, var(--latar) 50%, var(--waspada-muda) 50%); }
+  .kartu .bidang.diubah > label { background: linear-gradient(to bottom, var(--permukaan) 50%, var(--waspada-muda) 50%); }
+  .bidang:has(select:disabled) { @apply opacity-60; }
+
+  .tombol {
+    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-hijau px-5 py-3
+           font-semibold text-di-atas-utama transition-[background,transform] duration-150
+           hover:bg-hijau-hover active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .tombol-garis {
+    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-garis-tegas
+           bg-permukaan px-4 py-2.5 font-medium text-tinta transition-colors hover:border-pudar hover:bg-permukaan-2;
+  }
+  .tombol-teks { @apply cursor-pointer font-medium text-hijau-teks underline underline-offset-3 hover:opacity-80; }
+
+  .pesan { @apply mb-6 flex gap-3 rounded-xl border px-4 py-3.5 text-[0.95rem]; }
+  .pesan-salah { @apply border-tinggi/30 bg-tinggi-muda text-tinta; }
+  .pesan-waspada { @apply border-waspada-garis/60 bg-waspada-muda text-tinta; }
+  .pesan-ok { @apply border-hijau/25 bg-hijau-muda text-tinta; }
+
+  .lencana { @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[0.82rem] font-semibold; }
+  .lencana-tinggi { @apply border-tinggi/25 bg-tinggi-muda text-tinggi; }
+  .lencana-rendah { @apply border-hijau/20 bg-hijau-muda text-hijau-teks; }
+  .lencana-seri { @apply border-waspada-garis/50 bg-waspada-muda text-waspada; }
+  .lencana-terbaik { @apply border-transparent bg-racing text-asam; }
+
+  .tabel { @apply w-full border-collapse text-left tabular-nums; }
+  .tabel th { @apply whitespace-nowrap border-b border-garis bg-permukaan-2 px-4 py-3 text-sm font-medium text-pudar; }
+  .tabel td { @apply border-b border-garis px-4 py-3.5 align-middle; }
+  .tabel tbody tr { @apply transition-colors hover:bg-permukaan-2; }
+  .tabel tbody tr:last-child td { @apply border-b-0; }
+
+  .judul-halaman { @apply text-[1.9rem] leading-tight font-bold max-sm:text-[1.6rem]; }
+  .sub-halaman { @apply mt-1.5 max-w-[66ch] text-pudar; }
+}
+
+/* ---------- Menu samping mengambang ---------- */
+.rel-label { opacity: 0; transform: translate(-6px, -50%); transition: opacity 160ms, transform 200ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+.rel-item:hover .rel-label, .rel-item:focus-visible .rel-label { opacity: 1; transform: translate(0, -50%); }
+.rel-item svg { transition: transform 200ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+.rel-item:hover svg { transform: scale(1.1); }
+.rel-item:focus-visible { outline-color: var(--asam); }
+@media (max-width: 1023px) {
+  .rel-label { display: none; }
+  .rel-item { width: 2.75rem; height: 2.75rem; }
+}
+
+/* ---------- Tombol mode gelap/terang ---------- */
+.tema-ikon { transition: transform 300ms, opacity 200ms; }
+.dark .ikon-matahari, html:not(.dark) .ikon-bulan { opacity: 0; transform: rotate(-90deg) scale(0.6); }
+
+/* ---------- Skala risiko: satu baris per model di sumbu 0 sampai 100% ---------- */
+.skala { --kiri: 3.4rem; }
+.skala-legenda {
+  height: 8px; border-radius: 99px; margin-left: var(--kiri);
+  background: linear-gradient(90deg, #05513d 0%, #6fa36a 38%, #e9d46a 55%, #e08a4a 75%, #c03a2b 100%);
+}
+.dark .skala-legenda { background: linear-gradient(90deg, #8ffe09 0%, #c8e85a 40%, #f4c561 58%, #ff9b6b 78%, #ff7b6b 100%); }
+.skala-badan { position: relative; padding: 4px 0; }
+.skala-badan::after {
+  content: ""; position: absolute; top: -12px; bottom: -4px; pointer-events: none;
+  left: calc(var(--kiri) + (100% - var(--kiri)) * var(--batas) / 100);
+  border-left: 2px dashed var(--tinta); opacity: 0.55;
+}
+.skala-baris { display: grid; grid-template-columns: var(--kiri) 1fr; align-items: center; height: 36px; }
+.skala-jalur { position: relative; height: 2px; background: var(--garis); border-radius: 2px; }
+.titik { position: absolute; z-index: 1; top: 50%; width: 0; height: 0; transition: left 0.8s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.titik::before {
+  content: ""; position: absolute; left: -9px; top: -9px; width: 18px; height: 18px;
+  border-radius: 50%; background: var(--permukaan); border: 4px solid var(--tinta);
+}
+.titik.tinggi::before { border-color: var(--tinggi); }
+.titik.rendah::before { border-color: var(--hijau-teks); }
+.titik-nilai {
+  position: absolute; left: 13px; top: -0.72em; white-space: nowrap; padding: 0 4px; border-radius: 4px;
+  background: var(--permukaan); font-size: 0.85rem; font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.titik.nilai-kiri .titik-nilai { left: auto; right: 13px; }
+.skala-kosong .skala-jalur { background: repeating-linear-gradient(90deg, var(--garis-tegas) 0 6px, transparent 6px 11px); }
+
+/* ---------- Menu aksi pada tabel riwayat ---------- */
+.menu-aksi { transform-origin: top right; transition: opacity 120ms, transform 120ms; }
+.menu-aksi[hidden] { display: block; opacity: 0; transform: scale(0.96); pointer-events: none; visibility: hidden; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rel-label, .rel-item svg, .titik, .tema-ikon, .menu-aksi { transition: none; }
+}
+
+@media print {
+  .rel, .navbar, .jangan-cetak { display: none !important; }
+  main { margin: 0 !important; padding-top: 0 !important; }
+}
